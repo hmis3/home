@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176b55">
+<title>Rural Population Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--green:#176b55;--green2:#e8f4ef;--ink:#18332b;--muted:#65766f;--line:#dce7e1;--bg:#f4f7f5;--white:#fff;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,"Segoe UI","Pyidaungsu",sans-serif}
+header{background:var(--green);color:white;padding:20px 16px 18px}header .wrap,main{max-width:1050px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:#d8eee5;font-size:13px}
+main{padding:16px;padding-bottom:44px}
+nav{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}
+nav button,.btn{border:0;border-radius:10px;padding:11px 14px;background:#e5eee9;color:var(--ink);font-weight:650;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--green);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #193b2b08}
+h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{padding:14px;background:var(--green2);border-radius:12px}.stat strong{display:block;font-size:25px;color:var(--green)}.stat span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd9d1;border-radius:10px;background:white;color:var(--ink);font:inherit;min-width:0}
+.field{margin-bottom:12px}.checks{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.check{display:flex;align-items:center;gap:8px;background:#f5f8f6;border-radius:10px;padding:10px;font-size:13px;font-weight:500}.check input{width:18px;height:18px;accent-color:var(--green);flex:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{cursor:pointer}.btn.danger{background:#fff0ef;color:var(--red)}.btn.light{background:#edf2ef}
+.hidden{display:none!important}.toolbar{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.report-controls{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.village-spinner-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.village-spinner-row select{max-width:320px}
+.village-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip-btn{border:1px solid var(--line);background:#f5f8f6;color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer}
+.chip-btn.active{background:var(--green);color:white;border-color:var(--green)}
+.person{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}.person-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.person strong{font-size:15px}.pill{font-size:11px;background:var(--green2);color:var(--green);border-radius:30px;padding:4px 9px;white-space:nowrap;font-weight:650}
+.person small{display:block;color:var(--muted);margin-top:4px;line-height:1.45}
+.ind-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:6px;margin-top:10px}
+@media(min-width:600px){.ind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:850px){.ind-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ind-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;background:#f5f8f6;font-size:12px}
+.ind-item.yes{background:#e8f4ef;color:#176b55;font-weight:650}
+.ind-item.no{color:#65766f}.person .actions{margin-top:10px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.notice{padding:11px;border-radius:10px;background:#fff8e6;color:#765315;font-size:12px;line-height:1.5}
+.empty{text-align:center;padding:26px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px}
+@media(min-width:600px){.checks{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){.toolbar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.checks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Rural Population Manager</h1><p>Offline population register · Data stays on this device</p></div></header>
+<main>
+<nav>
+<button type="button" class="active" data-tab="dashboard">Dashboard</button>
+<button type="button" data-tab="people">People</button>
+<button type="button" data-tab="add">Add person</button>
+<button type="button" data-tab="reports">Reports</button>
+<button type="button" data-tab="backup">Backup</button>
+</nav>
+
+<section id="dashboard" class="tab">
+<div class="panel"><h2>Population overview</h2><div class="stats">
+<div class="stat"><strong id="total">0</strong><span>Total people</span></div>
+<div class="stat"><strong id="villages">0</strong><span>Villages</span></div>
+<div class="stat"><strong id="pregnantCount">0</strong><span>ကိုယ်ဝန်ဆောင်မိခင်</span></div>
+<div class="stat"><strong id="underOneCount">0</strong><span>under one year</span></div>
+</div></div>
+<div class="panel"><h2>Age groups by sex (Male &amp; Female)</h2><div id="ageSummary" class="table-wrap"></div></div>
+<div class="panel"><h2>Health &amp; lifestyle (မြန်မာ)</h2><div id="healthSummary" class="table-wrap"></div></div>
+</section>
+
+<section id="people" class="tab hidden">
+<div class="panel"><h2>Population records</h2>
+<div class="toolbar">
+<input id="search" placeholder="Search name or village">
+<select id="villageFilter"><option value="">All villages</option></select>
+<select id="ageFilter"><option value="">All age groups</option></select>
+<select id="indicatorFilter"><option value="">All indicators</option></select>
+</div>
+<div class="muted" id="recordCount">0 records</div><div id="peopleList"></div>
+</div></section>
+
+<section id="add" class="tab hidden">
+<div class="panel"><h2 id="formTitle">Register a person</h2>
+<form id="personForm">
+<input type="hidden" id="editId">
+<div class="grid">
+<div class="field"><label for="name">Name *</label><input id="name" required maxlength="100" placeholder="Full name"></div>
+<div class="field"><label for="sex">Sex *</label>
+<select id="sex" required>
+<option value="" disabled selected>Select sex</option>
+<option value="Male">Male</option>
+<option value="Female">Female</option>
+</select>
+</div>
+<div class="field"><label for="dob">Date of birth *</label><input id="dob" type="date" required></div>
+<div class="field"><label for="village">Village *</label><input id="village" required maxlength="100" placeholder="Village name" list="villageOptions"><datalist id="villageOptions"></datalist></div>
+</div>
+<h2 style="font-size:15px;margin-top:12px">Health and lifestyle (ကျန်းမာရေးနှင့် လူမှုရေးအခြေအနေ)</h2>
+<div class="checks" id="indicatorChecks"></div>
+<div class="actions"><button class="btn primary" type="submit">Save person</button><button class="btn light" type="button" id="cancelEdit">Clear form</button></div>
+<p class="muted">Age is calculated in completed years from date of birth (under 1 year if less than 12 months).</p>
+</form></div></section>
+
+<section id="reports" class="tab hidden">
+<div class="panel">
+<h2 id="ageReportTitle">Age-wise population — All villages</h2>
+<div class="report-controls">
+  <div class="village-spinner-row">
+    <label for="reportVillageSpinner" style="margin:0">Select village:</label>
+    <select id="reportVillageSpinner"></select>
+  </div>
+  <div id="reportVillageChips" class="village-chips"></div>
+</div>
+<div id="ageReport" class="table-wrap"></div>
+</div>
+<div class="panel"><h2>Village-wise population (Male / Female / Total)</h2><div id="villageReport" class="table-wrap"></div></div>
+<div class="panel"><h2>Health &amp; lifestyle indicators</h2><div id="indicatorReport" class="table-wrap"></div></div>
+</section>
+
+<section id="backup" class="tab hidden">
+<div class="panel"><h2>Export data</h2><p class="muted">Download a CSV file that can be opened in Microsoft Excel.</p><button type="button" class="btn primary" id="exportCsv">Export CSV</button></div>
+<div class="panel"><h2>Backup / restore</h2><p class="muted">Create a JSON backup and keep it somewhere safe. Restore it on this device when needed.</p>
+<div class="actions"><button type="button" class="btn primary" id="exportJson">Download backup</button><label class="btn light" style="cursor:pointer">Restore backup<input id="importJson" type="file" accept="application/json" hidden></label></div></div>
+<div class="notice">Privacy: records are stored in this browser on this device. They are not uploaded to a server. Anyone who can unlock this device and open this app may be able to see the records. Protect your phone and keep backups. Do not use this as the only copy of important records.</div>
+</section>
+<footer>Rural Population Manager · Offline local storage</footer>
+</main>
+<script>
+(function(){
+const KEY='rpm_people_v2';
+
+const AGE_GROUPS=[
+  'under one year',
+  '1-2 year',
+  '2-3 year',
+  '3-4 year',
+  '4-5 year',
+  '5-9 year',
+  '10-14 year',
+  '15-19 year',
+  '20-24 year',
+  '25-29 year',
+  '30-34 year',
+  '35-39 year',
+  '40-44 year',
+  '45-49 year',
+  '50-54 year',
+  '55-59 year',
+  '60-64 year',
+  '65-69 year',
+  '70-74 year',
+  '75-79 year',
+  '80-84 year',
+  '85 above'
+];
+
+const INDICATORS=[
+  {key:'household_head',label:'အိမ်ထောင်ဦးစီး'},
+  {key:'hypertension',label:'သွေးတိုးရောဂါ'},
+  {key:'diabetes',label:'ဆီးချိုရောဂါ'},
+  {key:'epilepsy',label:'အတက်ရောဂါ'},
+  {key:'eye_disease',label:'မျက်စိရောဂါ'},
+  {key:'alcohol',label:'အရက်သောက်ခြင်း'},
+  {key:'tobacco',label:'ဆေးရွက်၊ဆေးလိပ်ကြီး'},
+  {key:'betel',label:'ကွမ်းစားခြင်း'},
+  {key:'clean_water',label:'သန့်ရှင်းသော သောက်သုံးရေရရှိမှု'},
+  {key:'latrine',label:'အခြေခံအိမ်သာအသုံးပြုမှု'},
+  {key:'depo_injection',label:'သုံးလခံထိုးဆေး'},
+  {key:'oc_pill',label:'OC pill'},
+  {key:'pregnant',label:'ကိုယ်ဝန်ဆောင်မိခင်'}
+];
+
+let people=load();
+let selectedReportVillage='';
+
+function makeId(){
+  if(window.crypto&&typeof window.crypto.randomUUID==='function'){
+    return window.crypto.randomUUID();
+  }
+  return 'id_'+Date.now()+'_'+Math.random().toString(36).slice(2,9);
+}
+
+function initUI(){
+  const ageFilter=document.getElementById('ageFilter');
+  ageFilter.innerHTML='<option value="">All age groups</option>'+AGE_GROUPS.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');
+
+  const indFilter=document.getElementById('indicatorFilter');
+  indFilter.innerHTML='<option value="">All indicators</option>'+INDICATORS.map(i=>`<option value="${esc(i.key)}">${esc(i.label)}</option>`).join('');
+
+  const checksWrap=document.getElementById('indicatorChecks');
+  checksWrap.innerHTML=INDICATORS.map(i=>`<label class="check"><input id="ind_${i.key}" type="checkbox"><span>${esc(i.label)}</span></label>`).join('');
+
+  document.getElementById('reportVillageSpinner').addEventListener('change',e=>{
+    setReportVillage(e.target.value);
+  });
+
+  document.getElementById('reportVillageChips').addEventListener('click',e=>{
+    const btn=e.target.closest('button[data-village]');
+    if(!btn)return;
+    setReportVillage(btn.getAttribute('data-village')||'');
+  });
+
+  document.getElementById('peopleList').addEventListener('click',e=>{
+    const editBtn=e.target.closest('button[data-edit]');
+    if(editBtn){
+      editPerson(editBtn.getAttribute('data-edit'));
+      return;
+    }
+    const delBtn=e.target.closest('button[data-delete]');
+    if(delBtn){
+      deletePerson(delBtn.getAttribute('data-delete'));
+    }
+  });
+}
+
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw)return JSON.parse(raw);
+    const oldRaw=localStorage.getItem('rpm_people_v1');
+    return oldRaw?JSON.parse(oldRaw):[];
+  }catch(e){
+    return [];
+  }
+}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(people));}catch(e){}
+  render();
+}
+
+function ageOf(dob){
+  if(!dob)return null;
+  const parts=dob.split('-').map(Number);
+  if(parts.length!==3||parts.some(Number.isNaN))return null;
+  const d=new Date(parts[0],parts[1]-1,parts[2]);
+  if(d.getFullYear()!==parts[0]||d.getMonth()!==parts[1]-1||d.getDate()!==parts[2])return null;
+  const t=new Date();
+  const today=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  if(d>today)return null;
+  let years=today.getFullYear()-d.getFullYear();
+  if(today.getMonth()<d.getMonth()||(today.getMonth()===d.getMonth()&&today.getDate()<d.getDate())){
+    years--;
+  }
+  return years<0?0:years;
+}
+
+function group(age){
+  if(age===null||age===undefined)return 'Unknown';
+  if(age<1)return 'under one year';
+  if(age<2)return '1-2 year';
+  if(age<3)return '2-3 year';
+  if(age<4)return '3-4 year';
+  if(age<5)return '4-5 year';
+  if(age<=9)return '5-9 year';
+  if(age<=14)return '10-14 year';
+  if(age<=19)return '15-19 year';
+  if(age<=24)return '20-24 year';
+  if(age<=29)return '25-29 year';
+  if(age<=34)return '30-34 year';
+  if(age<=39)return '35-39 year';
+  if(age<=44)return '40-44 year';
+  if(age<=49)return '45-49 year';
+  if(age<=54)return '50-54 year';
+  if(age<=59)return '55-59 year';
+  if(age<=64)return '60-64 year';
+  if(age<=69)return '65-69 year';
+  if(age<=74)return '70-74 year';
+  if(age<=79)return '75-79 year';
+  if(age<=84)return '80-84 year';
+  return '85 above';
+}
+
+function normSex(s){
+  if(s==='Male'||s==='Female')return s;
+  return 'Unknown';
+}
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function uniqueVillages(){return [...new Set(people.map(p=>(p.village||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
+
+function setTab(tab){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('hidden',x.id!==tab));
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));
+  if(tab==='people')renderPeople();
+  if(tab==='reports')renderReports();
+  if(tab==='dashboard')renderDashboard();
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+
+function countInd(key){return people.filter(p=>!!p[key]).length}
+
+function buildTable(headers,rows){
+  const head='<thead><tr>'+headers.map((h,i)=>`<th class="${i>0?'num':''}">${esc(h)}</th>`).join('')+'</tr></thead>';
+  const body='<tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>`<td class="${i>0?'num':''}">${c}</td>`).join('')+'</tr>').join('')+'</tbody>';
+  return '<table>'+head+body+'</table>';
+}
+
+function renderDashboard(){
+  document.getElementById('total').textContent=people.length;
+  document.getElementById('villages').textContent=uniqueVillages().length;
+  document.getElementById('pregnantCount').textContent=people.filter(p=>!!p.pregnant).length;
+  document.getElementById('underOneCount').textContent=people.filter(p=>group(ageOf(p.dob))==='under one year').length;
+
+  const ageRows=AGE_GROUPS.map(g=>{
+    const inGroup=people.filter(p=>group(ageOf(p.dob))===g);
+    const m=inGroup.filter(p=>normSex(p.sex)==='Male').length;
+    const f=inGroup.filter(p=>normSex(p.sex)==='Female').length;
+    return [esc(g),m,f,inGroup.length];
+  });
+  const totalM=people.filter(p=>normSex(p.sex)==='Male').length;
+  const totalF=people.filter(p=>normSex(p.sex)==='Female').length;
+  ageRows.push(['<strong>Total</strong>',`<strong>${totalM}</strong>`,`<strong>${totalF}</strong>`,`<strong>${people.length}</strong>`]);
+  document.getElementById('ageSummary').innerHTML=buildTable(['Age group','Male','Female','Total'],ageRows);
+
+  const healthRows=INDICATORS.map(i=>[esc(i.label),countInd(i.key)]);
+  document.getElementById('healthSummary').innerHTML=buildTable(['Indicator','Count'],healthRows);
+}
+
+function activeIndicatorLabels(p){
+  return INDICATORS.filter(i=>!!p[i.key]).map(i=>i.label);
+}
+
+function renderPeople(){
+  const q=document.getElementById('search').value.trim().toLowerCase();
+  const v=document.getElementById('villageFilter').value;
+  const a=document.getElementById('ageFilter').value;
+  const ind=document.getElementById('indicatorFilter').value;
+
+  const rows=people.filter(p=>{
+    const pVillage=(p.village||'').trim();
+    const pAge=ageOf(p.dob);
+    const pGroup=group(pAge);
+    if(q && !(p.name+' '+pVillage).toLowerCase().includes(q))return false;
+    if(v && pVillage!==v)return false;
+    if(a && pGroup!==a)return false;
+    if(ind && !p[ind])return false;
+    return true;
+  }).sort((x,y)=>x.name.localeCompare(y.name));
+
+  document.getElementById('recordCount').textContent=rows.length+' records';
+  document.getElementById('peopleList').innerHTML=rows.length?rows.map(p=>{
+    const pAge=ageOf(p.dob);
+    const pGroup=group(pAge);
+    const pSex=normSex(p.sex);
+    const ageText=pAge===null?'?':(pAge<1?'Under 1 yr (0 yr)':pAge+' yr');
+    const yesInds=INDICATORS.filter(i=>!!p[i.key]);
+    const allIndsHtml=yesInds.length
+      ? yesInds.map(i=>`<div class="ind-item yes"><span>${esc(i.label)}</span><strong>Yes</strong></div>`).join('')
+      : '<div class="ind-item no"><span>No indicators selected</span></div>';
+    return `<div class="person">
+      <div class="person-top">
+        <div>
+          <strong>${esc(p.name)}</strong>
+          <small>${esc((p.village||'').trim())} · ${esc(pSex)} · DOB: ${esc(p.dob)} · Age: ${esc(ageText)}</small>
+        </div>
+        <span class="pill">${esc(pGroup)}</span>
+      </div>
+      <div class="ind-grid">${allIndsHtml}</div>
+      <div class="actions">
+        <button type="button" class="btn light" data-edit="${esc(p.id)}">Edit</button>
+        <button type="button" class="btn danger" data-delete="${esc(p.id)}">Delete</button>
+      </div>
+    </div>`;
+  }).join(''):'<div class="empty">No matching records.</div>';
+}
+
+function refreshVillageControls(){
+  const vs=uniqueVillages();
+  const f=document.getElementById('villageFilter'),old=f.value;
+  f.innerHTML='<option value="">All villages</option>'+vs.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  f.value=vs.includes(old)?old:'';
+  document.getElementById('villageOptions').innerHTML=vs.map(v=>`<option value="${esc(v)}">`).join('');
+
+  if(selectedReportVillage && !vs.includes(selectedReportVillage)){
+    selectedReportVillage='';
+  }
+
+  const spinner=document.getElementById('reportVillageSpinner');
+  spinner.innerHTML='<option value="">All villages (Total)</option>'+vs.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  spinner.value=selectedReportVillage;
+
+  const chips=document.getElementById('reportVillageChips');
+  chips.innerHTML=[
+    `<button type="button" class="chip-btn ${selectedReportVillage===''?'active':''}" data-village="">All villages</button>`,
+    ...vs.map(v=>`<button type="button" class="chip-btn ${selectedReportVillage===v?'active':''}" data-village="${esc(v)}">${esc(v)}</button>`)
+  ].join('');
+}
+
+function setReportVillage(villageName){
+  selectedReportVillage=(villageName||'').trim();
+  const spinner=document.getElementById('reportVillageSpinner');
+  if(spinner)spinner.value=selectedReportVillage;
+  document.querySelectorAll('#reportVillageChips .chip-btn').forEach(btn=>{
+    const v=(btn.getAttribute('data-village')||'').trim();
+    btn.classList.toggle('active',v===selectedReportVillage);
+  });
+  renderAgeReport();
+}
+
+function renderAgeReport(){
+  const titleEl=document.getElementById('ageReportTitle');
+  const targetPeople=selectedReportVillage
+    ? people.filter(p=>(p.village||'').trim()===selectedReportVillage)
+    : people;
+
+  titleEl.textContent=selectedReportVillage
+    ? `Age-wise population — ${selectedReportVillage}`
+    : 'Age-wise population — All villages';
+
+  const aRows=AGE_GROUPS.map(g=>{
+    const gp=targetPeople.filter(p=>group(ageOf(p.dob))===g);
+    const m=gp.filter(p=>normSex(p.sex)==='Male').length;
+    const f=gp.filter(p=>normSex(p.sex)==='Female').length;
+    return [esc(g),m,f,gp.length];
+  });
+  const totalM=targetPeople.filter(p=>normSex(p.sex)==='Male').length;
+  const totalF=targetPeople.filter(p=>normSex(p.sex)==='Female').length;
+  aRows.push(['<strong>Total</strong>',`<strong>${totalM}</strong>`,`<strong>${totalF}</strong>`,`<strong>${targetPeople.length}</strong>`]);
+
+  document.getElementById('ageReport').innerHTML=buildTable(['Age group','Male','Female','Total'],aRows);
+}
+
+function renderReports(){
+  refreshVillageControls();
+  renderAgeReport();
+
+  const vs=uniqueVillages();
+  const vRows=vs.map(v=>{
+    const vp=people.filter(p=>(p.village||'').trim()===v);
+    const m=vp.filter(p=>normSex(p.sex)==='Male').length;
+    const f=vp.filter(p=>normSex(p.sex)==='Female').length;
+    return [esc(v),m,f,vp.length];
+  });
+  document.getElementById('villageReport').innerHTML=vs.length?buildTable(['Village','Male','Female','Total'],vRows):'<p class="muted">No records yet.</p>';
+
+  const iRows=INDICATORS.map(i=>{
+    const ip=people.filter(p=>!!p[i.key]);
+    const m=ip.filter(p=>normSex(p.sex)==='Male').length;
+    const f=ip.filter(p=>normSex(p.sex)==='Female').length;
+    return [esc(i.label),m,f,ip.length];
+  });
+  document.getElementById('indicatorReport').innerHTML=buildTable(['Indicator (မြန်မာ)','Male','Female','Total'],iRows);
+}
+
+function render(){
+  refreshVillageControls();
+  renderDashboard();
+  renderPeople();
+  if(!document.getElementById('reports').classList.contains('hidden'))renderReports();
+}
+
+function clearForm(){
+  document.getElementById('personForm').reset();
+  document.getElementById('editId').value='';
+  document.getElementById('sex').value='';
+  document.getElementById('formTitle').textContent='Register a person';
+}
+
+document.getElementById('personForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const id=document.getElementById('editId').value;
+  const name=document.getElementById('name').value.trim();
+  const sex=document.getElementById('sex').value;
+  const dob=document.getElementById('dob').value;
+  const village=document.getElementById('village').value.trim();
+  if(!name||!sex||!dob||!village)return;
+  if(ageOf(dob)===null){alert('Date of birth cannot be in the future.');return}
+
+  const p={id:id||makeId(),name,sex,dob,village};
+  for(const ind of INDICATORS){
+    p[ind.key]=document.getElementById('ind_'+ind.key).checked;
+  }
+
+  if(id){people=people.map(x=>x.id===id?p:x)}else people.push(p);
+  save();
+  clearForm();
+  setTab('people');
+});
+
+function editPerson(id){
+  const p=people.find(x=>x.id===id);
+  if(!p)return;
+  document.getElementById('editId').value=p.id;
+  document.getElementById('name').value=p.name||'';
+  document.getElementById('sex').value=(p.sex==='Male'||p.sex==='Female')?p.sex:'';
+  document.getElementById('dob').value=p.dob||'';
+  document.getElementById('village').value=(p.village||'').trim();
+  for(const ind of INDICATORS){
+    document.getElementById('ind_'+ind.key).checked=!!p[ind.key];
+  }
+  document.getElementById('formTitle').textContent='Edit person';
+  setTab('add');
+}
+
+function deletePerson(id){
+  const p=people.find(x=>x.id===id);
+  if(p&&confirm('Delete record for '+p.name+'? This cannot be undone unless you have a backup.')){
+    people=people.filter(x=>x.id!==id);
+    save();
+  }
+}
+
+document.getElementById('cancelEdit').onclick=clearForm;
+document.getElementById('search').addEventListener('input',renderPeople);
+document.getElementById('villageFilter').addEventListener('change',renderPeople);
+document.getElementById('ageFilter').addEventListener('change',renderPeople);
+document.getElementById('indicatorFilter').addEventListener('change',renderPeople);
+
+function download(name,content,type){
+  const blob=new Blob([content],{type});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+document.getElementById('exportCsv').onclick=()=>{
+  const cols=['name','sex','date_of_birth','age_years','age_group','village',...INDICATORS.map(i=>i.label)];
+  const rows=people.map(p=>{
+    const a=ageOf(p.dob);
+    return [
+      p.name,
+      normSex(p.sex),
+      p.dob,
+      a===null?'':a,
+      group(a),
+      (p.village||'').trim(),
+      ...INDICATORS.map(i=>p[i.key]?'Yes':'No')
+    ];
+  });
+  const csv=[cols,...rows].map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  download('population_data.csv','﻿'+csv,'text/csv;charset=utf-8');
+};
+
+document.getElementById('exportJson').onclick=()=>download('population_backup.json',JSON.stringify({app:'Rural Population Manager',version:2,exported_at:new Date().toISOString(),people},null,2),'application/json');
+
+document.getElementById('importJson').addEventListener('change',async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    const incoming=Array.isArray(data)?data:data.people;
+    if(!Array.isArray(incoming)||!incoming.every(p=>p.name&&p.dob&&p.village))throw Error('Invalid backup format');
+    if(confirm('Replace all current records with '+incoming.length+' records from this backup?')){
+      people=incoming.map(p=>({...p,id:p.id||makeId(),village:(p.village||'').trim()}));
+      save();
+      alert('Backup restored.');
+    }
+  }catch(err){alert('Could not restore: '+err.message)}
+  e.target.value='';
+});
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+initUI();
+render();
+})();
+</script>
+</body></html>
